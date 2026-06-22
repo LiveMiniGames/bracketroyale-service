@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bracket Royale — Host</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e16;--card:#1c1c28;--border:#2a2a3a;--purple:#9147ff;--purple2:#772ce8;
+  --green:#2ecc71;--red:#e74c3c;--yellow:#f1c40f;--text:#e8e8f0;--muted:#7a7a96;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column}
+
+#topbar{background:#111;border-bottom:2px solid var(--purple);padding:0 16px;
+  height:50px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.back-home{color:var(--muted);text-decoration:none;font-size:.78rem;font-weight:600;
+  border:1px solid var(--border);border-radius:6px;padding:5px 11px}
+.back-home:hover{color:#fff;border-color:var(--purple)}
+#tb-title{font-size:.95rem;font-weight:800;color:#fff;letter-spacing:1px;flex:1}
+#conn{display:flex;align-items:center;gap:5px;font-size:.73rem;color:var(--muted)}
+#conn-dot{width:8px;height:8px;border-radius:50%;background:#444}
+#conn-dot.connected{background:var(--green)}
+
+#main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;gap:20px}
+
+.btn{background:var(--purple);color:#fff;border:none;border-radius:8px;padding:11px 18px;
+  font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+.btn:hover{background:var(--purple2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sec{background:var(--card);border:1px solid var(--border)}
+.btn.sec:hover{background:var(--border)}
+.btn.lg{font-size:1rem;padding:14px 26px}
+.btn.full{width:100%}
+
+/* ═══════════════════ AUTH GATE ═══════════════════ */
+#auth-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:32px;
+  max-width:380px;width:100%;text-align:center;margin-top:60px}
+#auth-card h1{font-size:1.4rem;font-weight:900;color:#fff;margin-bottom:6px}
+#auth-card p{font-size:.82rem;color:var(--muted);margin-bottom:18px}
+.form-input{width:100%;background:#111;border:1px solid var(--border);border-radius:6px;
+  color:#fff;padding:10px 12px;font-size:.85rem;font-family:inherit;margin-bottom:12px}
+.form-input:focus{outline:none;border-color:var(--purple)}
+
+/* ═══════════════════ SETUP PANEL ═══════════════════ */
+#setup-panel{display:none;max-width:480px;width:100%}
+#setup-panel.show{display:block}
+.setup-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:16px}
+.setup-card h2{font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:14px}
+.field-lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;
+  display:block;margin-bottom:8px;margin-top:14px}
+.field-lbl:first-of-type{margin-top:0}
+.pill-row{display:flex;gap:6px;flex-wrap:wrap}
+.pill-btn{flex:1;background:#111;border:1px solid var(--border);border-radius:6px;color:#fff;
+  padding:9px 6px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:inherit;min-width:50px}
+.pill-btn:hover{border-color:var(--purple)}
+.pill-btn.active{background:var(--purple);border-color:var(--purple)}
+#submit-link-box{background:#111;border:1px solid var(--border);border-radius:6px;padding:10px 12px;
+  font-size:.75rem;color:var(--muted);word-break:break-all;margin-top:8px}
+
+/* ═══════════════════ LOBBY VIEW ═══════════════════ */
+#lobby-panel{display:none;max-width:600px;width:100%;text-align:center}
+#lobby-panel.show{display:block}
+#lobby-panel h2{font-size:1.4rem;font-weight:900;color:#fff;margin-bottom:6px}
+#lobby-count{font-size:1rem;color:var(--green);font-weight:800;margin-bottom:18px}
+#lobby-submissions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-height:300px;
+  overflow-y:auto;margin-bottom:20px;padding:4px}
+.sub-chip{background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:7px 14px;font-size:.8rem;font-weight:700;color:#fff}
+
+/* ═══════════════════ BRACKET VIEW ═══════════════════ */
+#bracket-panel{display:none;max-width:760px;width:100%}
+#bracket-panel.show{display:block}
+#round-label{text-align:center;font-size:.8rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:18px}
+
+#matchup-display{display:flex;gap:16px;align-items:stretch;margin-bottom:22px;width:100%;overflow:hidden}
+.matchup-side{flex:1;background:var(--card);border:2px solid var(--border);border-radius:14px;
+  padding:18px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:200px;justify-content:center}
+.matchup-side.winner{border-color:var(--green);background:rgba(46,204,113,.08)}
+.matchup-side.loser{opacity:.4}
+.matchup-side .num-badge{background:var(--purple);color:#fff;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;margin-bottom:10px}
+.matchup-side .username{font-size:.85rem;font-weight:700;color:var(--purple);margin-bottom:10px}
+.matchup-side .content-text{font-size:1.1rem;font-weight:700;color:#fff;line-height:1.4;
+  word-break:break-word;overflow-wrap:anywhere;max-height:160px;overflow-y:auto}
+.matchup-side img.content-img{width:100%;border-radius:8px;max-height:220px;object-fit:cover}
+.matchup-side .vote-count{font-size:1.3rem;font-weight:900;color:var(--yellow);margin-top:10px}
+.video-embed-wrap{width:100%;max-width:340px;height:580px;border-radius:8px;overflow:hidden;background:#000;margin:0 auto}
+.video-embed-wrap iframe{width:100%;height:100%;border:none}
+
+#vs-divider{display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:900;
+  color:var(--muted);flex-shrink:0;width:30px}
+
+#vote-status{text-align:center;font-size:.85rem;color:var(--muted);margin-bottom:16px}
+#vote-timer{text-align:center;font-size:1.8rem;font-weight:900;color:#fff;margin-bottom:16px;font-family:'Lilita One',cursive,sans-serif}
+#vote-timer.urgent{color:var(--red)}
+
+#live-vote-display{max-width:700px;margin:0 auto 14px;width:100%}
+.vote-bar-side{flex:1}
+.vote-card-wrap{display:flex;gap:14px;max-width:700px;width:100%;margin-bottom:14px}
+.vote-card{flex:1;background:var(--card);border:2px solid var(--border);border-radius:12px;
+  padding:16px 12px;text-align:center;transition:border-color .2s}
+.vote-card.opt1{border-color:var(--purple)}
+.vote-card.opt2{border-color:#e67e22}
+.vote-card-num{font-size:2.4rem;font-weight:900;line-height:1;margin-bottom:6px}
+.vote-card.opt1 .vote-card-num{color:var(--purple)}
+.vote-card.opt2 .vote-card-num{color:#e67e22}
+.vote-card-count{font-size:1.1rem;font-weight:800;color:#fff}
+.vote-card-pct{font-size:.72rem;color:var(--muted);margin-top:2px}
+#vote-status.live{color:var(--green);font-weight:700}
+
+#host-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+
+#twitch-chat-cfg{display:flex;gap:8px;justify-content:center;margin-bottom:20px}
+#twitch-chat-cfg input{max-width:220px}
+
+/* ═══════════════════ FINAL WINNER ═══════════════════ */
+#final-panel{display:none;max-width:500px;width:100%;text-align:center}
+#final-panel.show{display:block}
+#final-panel h1{font-size:1.8rem;font-weight:900;color:var(--yellow);margin-bottom:20px}
+#final-content{background:var(--card);border:2px solid var(--yellow);border-radius:14px;padding:28px}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--card);
+  border:1px solid var(--border);border-radius:8px;padding:9px 18px;font-size:.8rem;color:#fff;z-index:998;
+  transition:transform .28s;pointer-events:none;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.green{border-color:var(--green);color:var(--green)}
+#toast.red{border-color:var(--red);color:var(--red)}
+
+@media(max-width:600px){
+  #matchup-display{flex-direction:column}
+  #vs-divider{width:auto;padding:6px 0}
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a class="back-home" href="FwHaydo.html">← FwHaydo</a>
+  <span id="tb-title">🏆 BRACKET ROYALE — HOST</span>
+  <div id="conn"><div id="conn-dot"></div><span id="conn-txt">Not connected</span></div>
+</div>
+
+<div id="main">
+
+  <!-- AUTH GATE -->
+  <div id="auth-card">
+    <h1>Host Login</h1>
+    <p>Enter your host key to control this lobby.</p>
+    <input class="form-input" id="host-key-input" type="password" placeholder="Host key"/>
+    <button class="btn full" onclick="hostAuth()">Authenticate</button>
+  </div>
+
+  <!-- SETUP PANEL -->
+  <div id="setup-panel">
+    <div class="setup-card">
+      <h2>Round Settings</h2>
+      <span class="field-lbl">Submission Type</span>
+      <div class="pill-row" id="type-pills">
+        <button class="pill-btn active" data-type="text">Text</button>
+        <button class="pill-btn" data-type="image">Images</button>
+        <button class="pill-btn" data-type="video">TikTok/Shorts</button>
+      </div>
+
+      <span class="field-lbl">Bracket Size</span>
+      <div class="pill-row" id="size-pills">
+        <button class="pill-btn" data-size="8">8</button>
+        <button class="pill-btn active" data-size="16">16</button>
+        <button class="pill-btn" data-size="32">32</button>
+        <button class="pill-btn" data-size="64">64</button>
+        <button class="pill-btn" data-size="128">128</button>
+        <button class="pill-btn" data-size="256">256</button>
+      </div>
+
+      <span class="field-lbl">Max Submissions Per Viewer</span>
+      <div class="pill-row" id="max-pills">
+        <button class="pill-btn active" data-max="1">1</button>
+        <button class="pill-btn" data-max="2">2</button>
+        <button class="pill-btn" data-max="3">3</button>
+        <button class="pill-btn" data-max="4">4</button>
+      </div>
+
+      <button class="btn full" style="margin-top:18px" onclick="applyConfig()">Save Settings & Open Lobby</button>
+      <div id="submit-link-box">Share this link in chat for viewers to submit: <span id="submit-link-text"></span></div>
+    </div>
+  </div>
+
+  <!-- LOBBY PANEL -->
+  <div id="lobby-panel">
+    <h2>Lobby Open</h2>
+    <div id="lobby-count">0 submissions in</div>
+    <div id="lobby-submissions"></div>
+    <button class="btn lg" onclick="startBracket()">▶ Start Bracket</button>
+  </div>
+
+  <!-- BRACKET PANEL -->
+  <div id="bracket-panel">
+    <div id="round-label"></div>
+
+    <div id="twitch-chat-cfg">
+      <input class="form-input" id="twitch-channel-input" placeholder="Twitch channel (e.g. FwHaydo)" value="FwHaydo"/>
+      <button class="btn sec" onclick="connectTwitchChat()">Connect Chat</button>
+    </div>
+
+    <div id="matchup-display"></div>
+
+    <div id="live-vote-display"></div>
+
+    <div id="vote-status">Click "Open Voting" to let chat vote 1 or 2</div>
+    <div id="vote-timer" style="display:none"></div>
+
+    <div id="timer-pills" class="pill-row" style="max-width:420px;margin:0 auto 14px">
+      <button class="pill-btn active" data-dur="0">No Timer</button>
+      <button class="pill-btn" data-dur="30">30s</button>
+      <button class="pill-btn" data-dur="60">60s</button>
+      <button class="pill-btn" data-dur="120">120s</button>
+    </div>
+
+    <div id="host-controls">
+      <button class="btn sec" id="open-voting-btn" onclick="openVoting()">Open Voting</button>
+      <button class="btn" id="close-voting-btn" onclick="closeVoting()" disabled>Close Voting & Reveal</button>
+      <button class="btn sec" id="next-match-btn" onclick="nextMatch()" style="display:none">Next Matchup →</button>
+    </div>
+  </div>
+
+  <!-- FINAL WINNER -->
+  <div id="final-panel">
+    <h1>🏆 We Have a Champion!</h1>
+    <div id="final-content"></div>
+    <button class="btn full" style="margin-top:18px" onclick="resetLobby()">Start New Bracket</button>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════
+const WS_URL = localStorage.getItem('br-ws-url') || 'wss://bracketroyale-service-production.up.railway.app';
+const SUBMIT_PAGE_URL = window.location.origin + window.location.pathname.replace('bracket-host.html', 'bracket-submit.html');
+
+let ws = null;
+let isHost = false;
+let twitchClient = null;
+let votedUsers = new Set(); // track locally too for UI feedback
+let latestState = null;
+
+// ═══════════════════════════════════════
+//  CONNECT + HOST AUTH
+// ═══════════════════════════════════════
+function connectWS(){
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => { setDot('connected', 'Connected'); };
+  ws.onclose = () => { setDot('', 'Disconnected'); };
+  ws.onerror = () => { setDot('', 'Connection error'); };
+  ws.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if(data.type === 'host-auth-ok'){ isHost = true; onAuthed(); }
+    if(data.type === 'host-auth-fail'){ toast('Wrong host key', 'red'); }
+    if(data.type === 'state'){ latestState = data; renderFromState(data); }
+    if(data.type === 'vote-tally'){ renderVoteTally(data.voteCounts); }
+    if(data.type === 'error'){ toast(data.message, 'red'); }
+  };
+}
+
+function hostAuth(){
+  const key = document.getElementById('host-key-input').value.trim();
+  if(!key){ toast('Enter a host key', 'red'); return; }
+  if(!ws){ connectWS(); setTimeout(()=>sendAuth(key), 500); }
+  else sendAuth(key);
+}
+function sendAuth(key){
+  ws.send(JSON.stringify({ type: 'host-auth', hostKey: key }));
+}
+
+function setDot(cls, text){
+  document.getElementById('conn-dot').className = cls;
+  document.getElementById('conn-txt').textContent = text;
+}
+
+function onAuthed(){
+  document.getElementById('auth-card').style.display = 'none';
+  document.getElementById('submit-link-text').textContent = SUBMIT_PAGE_URL;
+  toast('Authenticated!', 'green');
+  // Render the current state now that we're authenticated — server resets to clean
+  // lobby on auth if the previous game was still in 'finished' state, so latestState
+  // here will already reflect the fresh lobby after the server resets it
+  if(latestState) renderFromState(latestState);
+  else document.getElementById('setup-panel').classList.add('show');
+}
+
+// ═══════════════════════════════════════
+//  SETUP PILLS
+// ═══════════════════════════════════════
+let cfgType = 'text', cfgSize = 16, cfgMax = 1;
+document.querySelectorAll('#type-pills .pill-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#type-pills .pill-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); cfgType = b.dataset.type;
+}));
+document.querySelectorAll('#size-pills .pill-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#size-pills .pill-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); cfgSize = parseInt(b.dataset.size);
+}));
+document.querySelectorAll('#max-pills .pill-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#max-pills .pill-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); cfgMax = parseInt(b.dataset.max);
+}));
+
+function applyConfig(){
+  ws.send(JSON.stringify({ type:'configure', submissionType: cfgType, bracketSize: cfgSize, maxSubmissionsPerUser: cfgMax }));
+  document.getElementById('setup-panel').classList.remove('show');
+  document.getElementById('lobby-panel').classList.add('show');
+}
+
+// ═══════════════════════════════════════
+//  STATE-DRIVEN RENDERING
+// ═══════════════════════════════════════
+function renderFromState(data){
+  // Don't render any game state until the host has authenticated —
+  // this prevents someone refreshing the page mid-game from seeing
+  // the bracket in progress without logging in first
+  if(!isHost){
+    // Just silently store the latest state so it's ready once they authenticate
+    return;
+  }
+
+  if(data.phase === 'lobby'){
+    document.getElementById('lobby-panel').classList.add('show');
+    document.getElementById('bracket-panel').classList.remove('show');
+    document.getElementById('final-panel').classList.remove('show');
+    renderLobby(data);
+  } else if(data.phase === 'finished'){
+    document.getElementById('lobby-panel').classList.remove('show');
+    document.getElementById('bracket-panel').classList.remove('show');
+    document.getElementById('final-panel').classList.add('show');
+    renderFinal(data);
+  } else {
+    document.getElementById('lobby-panel').classList.remove('show');
+    document.getElementById('bracket-panel').classList.add('show');
+    document.getElementById('final-panel').classList.remove('show');
+    renderBracket(data);
+  }
+}
+
+function renderLobby(data){
+  document.getElementById('lobby-count').textContent = `${data.submissionCount} submission${data.submissionCount===1?'':'s'} in`;
+  document.getElementById('submit-link-text').textContent = SUBMIT_PAGE_URL;
+  const wrap = document.getElementById('lobby-submissions');
+  wrap.innerHTML = '';
+  (data.submissions || []).forEach(s => {
+    const chip = document.createElement('span');
+    chip.className = 'sub-chip';
+    chip.textContent = s.username;
+    wrap.appendChild(chip);
+  });
+}
+
+function renderBracket(data){
+  const totalRounds = Math.log2(data.bracketSize);
+  document.getElementById('round-label').textContent = `Round ${data.currentRound+1} of ${totalRounds} — Matchup ${data.currentMatchIndex+1} of ${(data.bracket[data.currentRound]||[]).length}`;
+
+  const match = data.currentMatch;
+  const display = document.getElementById('matchup-display');
+  display.innerHTML = '';
+
+  if(!match){
+    display.innerHTML = '<p style="color:var(--muted);text-align:center;width:100%">Waiting for next matchup...</p>';
+    document.getElementById('live-vote-display').innerHTML = '';
+    return;
+  }
+
+  const revealed = data.phase === 'reveal';
+  display.appendChild(buildSide(match.a, 1, match, revealed, data.submissionType));
+  const divider = document.createElement('div');
+  divider.id = 'vs-divider';
+  divider.textContent = 'VS';
+  display.appendChild(divider);
+  display.appendChild(buildSide(match.b, 2, match, revealed, data.submissionType));
+
+  document.getElementById('open-voting-btn').disabled = (data.phase === 'voting');
+  document.getElementById('close-voting-btn').disabled = (data.phase !== 'voting');
+  document.getElementById('next-match-btn').style.display = revealed ? 'inline-block' : 'none';
+
+  if(data.phase === 'voting'){
+    document.getElementById('vote-status').textContent = 'Voting is LIVE — chat types 1 or 2';
+    document.getElementById('vote-status').classList.add('live');
+  } else if(revealed){
+    document.getElementById('vote-status').textContent = `Winner: ${match.winner ? match.winner.username : '—'}`;
+    document.getElementById('vote-status').classList.remove('live');
+  } else {
+    document.getElementById('vote-status').textContent = 'Click "Open Voting" to let chat vote 1 or 2';
+    document.getElementById('vote-status').classList.remove('live');
+  }
+
+  // Live vote bars — visible to everyone watching the host screen the entire time voting is open or revealed
+  renderVoteBars(data.voteCounts);
+
+  // Countdown timer, driven by the server's votingEndsAt timestamp so everyone stays in sync
+  // even if their own clock or connection lags slightly
+  startOrUpdateCountdown(data.phase === 'voting' ? data.votingEndsAt : null);
+}
+
+function renderVoteBars(counts){
+  const wrap = document.getElementById('live-vote-display');
+  if(!counts){ wrap.innerHTML = ''; return; }
+  const total = counts.total || 0;
+  const pct = (n) => total > 0 ? Math.round((n/total)*100) : 0;
+  wrap.innerHTML = `
+    <div class="vote-card-wrap">
+      <div class="vote-card opt1">
+        <div class="vote-card-num">1</div>
+        <div class="vote-card-count">${counts.a} vote${counts.a!==1?'s':''}</div>
+        <div class="vote-card-pct">${pct(counts.a)}%</div>
+      </div>
+      <div class="vote-card opt2">
+        <div class="vote-card-num">2</div>
+        <div class="vote-card-count">${counts.b} vote${counts.b!==1?'s':''}</div>
+        <div class="vote-card-pct">${pct(counts.b)}%</div>
+      </div>
+    </div>
+  `;
+}
+
+let countdownInterval = null;
+function startOrUpdateCountdown(endsAt){
+  clearInterval(countdownInterval);
+  const el = document.getElementById('vote-timer');
+  if(!endsAt){
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  const tick = () => {
+    const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+    el.textContent = remaining + 's';
+    el.classList.toggle('urgent', remaining <= 10);
+    if(remaining <= 0) clearInterval(countdownInterval);
+  };
+  tick();
+  countdownInterval = setInterval(tick, 250);
+}
+
+function buildSide(entry, num, match, revealed, type){
+  const side = document.createElement('div');
+  side.className = 'matchup-side';
+  if(revealed && match.winner){
+    side.classList.add(entry && entry.id === match.winner.id ? 'winner' : 'loser');
+  }
+
+  if(!entry){
+    side.innerHTML = '<p style="color:var(--muted)">— bye —</p>';
+    return side;
+  }
+
+  const badge = document.createElement('div');
+  badge.className = 'num-badge';
+  badge.textContent = num;
+  side.appendChild(badge);
+
+  const uname = document.createElement('div');
+  uname.className = 'username';
+  uname.textContent = entry.username;
+  side.appendChild(uname);
+
+  if(type === 'text'){
+    const txt = document.createElement('div');
+    txt.className = 'content-text';
+    txt.textContent = entry.content;
+    side.appendChild(txt);
+  } else if(type === 'image'){
+    const img = document.createElement('img');
+    img.className = 'content-img';
+    img.src = entry.content;
+    side.appendChild(img);
+  } else if(type === 'video'){
+    const wrap = document.createElement('div');
+    wrap.className = 'video-embed-wrap';
+    wrap.appendChild(buildVideoEmbed(entry.content));
+    side.appendChild(wrap);
+  }
+
+  if(revealed){
+    const count = document.createElement('div');
+    count.className = 'vote-count';
+    count.textContent = num === 1 ? `${match.votesA} votes` : `${match.votesB} votes`;
+    side.appendChild(count);
+  }
+
+  return side;
+}
+
+// ═══════════════════════════════════════
+//  VIDEO EMBEDDING (TikTok + YouTube Shorts, plays inline)
+// ═══════════════════════════════════════
+function buildVideoEmbed(url){
+  const iframe = document.createElement('iframe');
+  iframe.allow = 'autoplay; encrypted-media; fullscreen';
+  iframe.allowFullscreen = true;
+
+  // YouTube Shorts / youtu.be — extract video ID, use standard embed player.
+  // rel=0 limits end-of-video suggestions to the same channel instead of random unrelated
+  // videos (YouTube removed the option to fully disable suggestions, this is the closest control).
+  const ytMatch = url.match(/(?:youtube\.com\/shorts\/|youtu\.be\/|youtube\.com\/watch\?v=)([a-zA-Z0-9_-]+)/);
+  if(ytMatch){
+    iframe.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=0&rel=0&modestbranding=1`;
+    return iframe;
+  }
+
+  // TikTok — extract video ID, use TikTok's official embed player URL
+  const ttMatch = url.match(/tiktok\.com\/@[\w.-]+\/video\/(\d+)/);
+  if(ttMatch){
+    iframe.src = `https://www.tiktok.com/embed/v2/${ttMatch[1]}`;
+    return iframe;
+  }
+
+  // Fallback if URL didn't match a known pattern
+  const fallback = document.createElement('div');
+  fallback.style.cssText = 'color:#fff;font-size:.75rem;padding:10px;text-align:center';
+  fallback.textContent = 'Could not load video preview';
+  return fallback;
+}
+
+let selectedDuration = 0;
+document.querySelectorAll('#timer-pills .pill-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#timer-pills .pill-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  selectedDuration = parseInt(b.dataset.dur);
+}));
+
+// ═══════════════════════════════════════
+//  HOST ACTIONS
+// ═══════════════════════════════════════
+function startBracket(){
+  ws.send(JSON.stringify({ type: 'start-bracket' }));
+}
+function openVoting(){
+  votedUsers.clear();
+  ws.send(JSON.stringify({ type: 'open-voting', durationSeconds: selectedDuration }));
+}
+function closeVoting(){
+  ws.send(JSON.stringify({ type: 'close-voting' }));
+}
+function nextMatch(){
+  ws.send(JSON.stringify({ type: 'next-match' }));
+}
+function resetLobby(){
+  ws.send(JSON.stringify({ type: 'host-reset' }));
+  document.getElementById('setup-panel').classList.add('show');
+}
+
+function renderVoteTally(counts){
+  const status = document.getElementById('vote-status');
+  if(latestState && latestState.phase === 'voting'){
+    status.textContent = `Voting is LIVE — chat types 1 or 2`;
+  }
+  renderVoteBars(counts);
+}
+
+// ═══════════════════════════════════════
+//  TWITCH CHAT CONNECTION (reads chat, relays 1/2 votes to backend)
+// ═══════════════════════════════════════
+function connectTwitchChat(){
+  const ch = document.getElementById('twitch-channel-input').value.trim().toLowerCase();
+  if(!ch){ toast('Enter a channel name', 'red'); return; }
+  if(twitchClient){ try{twitchClient.close()}catch(e){} }
+
+  try{
+    twitchClient = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    twitchClient.onopen = () => {
+      twitchClient.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+      twitchClient.send('PASS SCHMOOPIIE');
+      twitchClient.send('NICK justinfan' + Math.floor(Math.random()*99999));
+      twitchClient.send('JOIN #' + ch);
+    };
+    twitchClient.onmessage = (e) => {
+      const raw = e.data;
+      if(raw.startsWith('PING')){ twitchClient.send('PONG :tmi.twitch.tv'); return; }
+      if(raw.includes('PRIVMSG')){
+        try{
+          let user = 'user', msg = '', badges = '';
+          const tagMatch = raw.match(/^@([^ ]+)/);
+          if(tagMatch){
+            const tags = {};
+            tagMatch[1].split(';').forEach(t=>{const[k,v]=t.split('=');tags[k]=v;});
+            user = tags['display-name'] || tags['login'] || 'user';
+            badges = tags['badges'] || '';
+          }
+          const msgMatch = raw.match(/PRIVMSG #\S+ :(.+)/);
+          if(msgMatch) msg = msgMatch[1].replace(/\r?\n/, '');
+          if(user && msg) handleChatVote(user, msg);
+
+          // Report mod/broadcaster status to the backend so the submission page can
+          // unlock moderation tools for this person once they log in with Twitch there
+          if(user && (badges.includes('moderator') || badges.includes('broadcaster'))){
+            ws.send(JSON.stringify({ type: 'report-mod', username: user }));
+          }
+        }catch(err){}
+      }
+    };
+    toast('Connecting to Twitch chat...', 'green');
+  }catch(e){ toast('Could not connect to Twitch chat', 'red'); }
+}
+
+function handleChatVote(user, msg){
+  const clean = msg.trim();
+  // "1", "11", "111" all collapse to a vote for option 1 — same pattern as the tier
+  // list's repeated-char vote collapsing. Only single-character-repeated messages count,
+  // so "1 2 3" or other text doesn't accidentally register as a vote.
+  let choice = null;
+  if(/^1+$/.test(clean)) choice = '1';
+  else if(/^2+$/.test(clean)) choice = '2';
+  if(!choice) return;
+
+  ws.send(JSON.stringify({ type: 'chat-vote', username: user, choice }));
+}
+
+// ═══════════════════════════════════════
+//  FINAL RESULTS
+// ═══════════════════════════════════════
+function renderFinal(data){
+  // The winner of the last remaining matchup is the champion
+  const lastRound = data.bracket[data.bracket.length - 1];
+  const champion = lastRound && lastRound[0] ? lastRound[0].winner : null;
+  const el = document.getElementById('final-content');
+  if(!champion){ el.innerHTML = '<p>No champion determined</p>'; return; }
+
+  el.innerHTML = '';
+  const uname = document.createElement('div');
+  uname.style.cssText = 'font-size:1.1rem;font-weight:800;color:var(--purple);margin-bottom:14px';
+  uname.textContent = champion.username;
+  el.appendChild(uname);
+
+  if(data.submissionType === 'text'){
+    const txt = document.createElement('div');
+    txt.style.cssText = 'font-size:1.4rem;font-weight:800;color:#fff';
+    txt.textContent = champion.content;
+    el.appendChild(txt);
+  } else if(data.submissionType === 'image'){
+    const img = document.createElement('img');
+    img.style.cssText = 'width:100%;border-radius:8px';
+    img.src = champion.content;
+    el.appendChild(img);
+  } else if(data.submissionType === 'video'){
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'width:100%;max-width:340px;height:580px;border-radius:8px;overflow:hidden;background:#000;margin:0 auto';
+    wrap.appendChild(buildVideoEmbed(champion.content));
+    el.appendChild(wrap);
+  }
+}
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+let toastT = null;
+function toast(msg, type=''){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'show' + (type?' '+type:'');
+  clearTimeout(toastT); toastT = setTimeout(()=>{el.className='';}, 3200);
+}
+
+connectWS();
+</script>
+</body>
+</html>
